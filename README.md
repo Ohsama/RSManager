@@ -38,4 +38,4 @@ RSManager is a comprehensive full-stack solution built to manage electronics rep
 
 ---
 
-*Copyright (c) 2026 Khaled. All Rights Reserved.*
+*Copyright (c) 2026 Ohsama. All Rights Reserved.*
