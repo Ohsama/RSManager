@@ -1,0 +1,16 @@
+# Cloudflare Tunnel Configuration
+# Place your tunnel credentials JSON file at: cloudflare/<tunnel-id>.json
+# Replace YOUR_TUNNEL_ID and YOUR_DOMAIN below
+
+tunnel: YOUR_TUNNEL_ID
+credentials-file: /etc/cloudflared/YOUR_TUNNEL_ID.json
+
+ingress:
+  # Route all traffic to local Nginx
+  - hostname: shop.yourdomain.com
+    service: http://nginx:80
+    originRequest:
+      connectTimeout: 30s
+      noTLSVerify: false
+  # Catch-all rule (required by cloudflared)
+  - service: http_status:404
