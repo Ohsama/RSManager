@@ -5,10 +5,13 @@ from .customers import router as customers_router
 from .repairs import router as repairs_router
 from .pos import router as pos_router
 from .finance import router as finance_router
-from .dashboard import router as dashboard_router
-from .reports import router as reports_router
-from .suppliers import router as suppliers_router
-from .purchases import router as purchases_router
+from app.routers.dashboard import router as dashboard_router
+from app.routers.reports import router as reports_router
+from app.routers.suppliers import router as suppliers_router
+from app.routers.purchases import router as purchases_router
+from app.routers.devices import router as devices_router
+from app.routers.search import router as search_router
+from app.routers.upload import router as upload_router
 
 __all__ = [
     "auth_router",
@@ -22,4 +25,7 @@ __all__ = [
     "reports_router",
     "suppliers_router",
     "purchases_router",
+    "devices_router",
+    "search_router",
+    "upload_router",
 ]

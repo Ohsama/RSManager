@@ -11,6 +11,8 @@ import POS from './pages/POS';
 import Repairs from './pages/Repairs';
 import Customers from './pages/Customers';
 import Suppliers from './pages/Suppliers';
+import Purchases from './pages/Purchases';
+import Devices from './pages/Devices';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 
@@ -73,6 +75,22 @@ function App() {
             <ProtectedRoute requiredRoles={['owner', 'manager']}>
               <Layout>
                 <Suppliers />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+          <Route path="/purchases" element={
+            <ProtectedRoute requiredRoles={['owner', 'manager']}>
+              <Layout>
+                <Purchases />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+          <Route path="/devices" element={
+            <ProtectedRoute requiredRoles={['owner', 'manager', 'technician', 'cashier']}>
+              <Layout>
+                <Devices />
               </Layout>
             </ProtectedRoute>
           } />

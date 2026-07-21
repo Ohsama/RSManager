@@ -4,8 +4,10 @@ import { api } from '../lib/api';
 import { useNavigate } from 'react-router-dom';
 import { Lock, User as UserIcon } from 'lucide-react';
 import clsx from 'clsx';
+import { useTranslation } from 'react-i18next';
 
 export default function Login() {
+  const { t } = useTranslation();
   const { login, shopName } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<'pin' | 'password'>('pin');
@@ -46,7 +48,7 @@ export default function Login() {
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden">
         <div className="bg-brand-600 p-8 text-center">
           <h1 className="text-2xl font-bold text-white mb-2 truncate" title={shopName}>{shopName}</h1>
-          <p className="text-brand-100">Welcome back! Please log in.</p>
+          <p className="text-brand-100">{t('auth.welcome')}</p>
         </div>
         
         <div className="p-8">
@@ -55,13 +57,13 @@ export default function Login() {
               onClick={() => setMode('pin')}
               className={clsx("flex-1 py-2 text-sm font-medium rounded-md transition-all", mode === 'pin' ? "bg-white shadow text-brand-600" : "text-slate-500 hover:text-slate-700")}
             >
-              Quick PIN
+              {t('auth.quick_pin')}
             </button>
             <button
               onClick={() => setMode('password')}
               className={clsx("flex-1 py-2 text-sm font-medium rounded-md transition-all", mode === 'password' ? "bg-white shadow text-brand-600" : "text-slate-500 hover:text-slate-700")}
             >
-              Password
+              {t('auth.password_login')}
             </button>
           </div>
 
@@ -73,7 +75,7 @@ export default function Login() {
             )}
             
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Username</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">{t('auth.username')}</label>
               <div className="relative">
                 <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
                 <input
@@ -81,15 +83,15 @@ export default function Login() {
                   required
                   value={username}
                   onChange={e => setUsername(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
-                  placeholder="Enter your username"
+                  className="w-full pl-10 pr-4 py-2 border border-slate-300 bg-white text-slate-900 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                  placeholder={t('auth.enter_username')}
                 />
               </div>
             </div>
 
             {mode === 'pin' ? (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">4-Digit PIN</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">{t('auth.pin_label')}</label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
                   <input
@@ -98,14 +100,14 @@ export default function Login() {
                     maxLength={4}
                     value={pin}
                     onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
-                    className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all tracking-widest text-lg font-mono"
+                    className="w-full pl-10 pr-4 py-2 border border-slate-300 bg-white text-slate-900 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all tracking-widest text-lg font-mono"
                     placeholder="••••"
                   />
                 </div>
               </div>
             ) : (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">{t('auth.password_label')}</label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
                   <input
@@ -113,8 +115,8 @@ export default function Login() {
                     required
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
-                    placeholder="Enter your password"
+                    className="w-full pl-10 pr-4 py-2 border border-slate-300 bg-white text-slate-900 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                    placeholder={t('auth.enter_password')}
                   />
                 </div>
               </div>
@@ -128,7 +130,7 @@ export default function Login() {
               {loading ? (
                 <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
               ) : (
-                'Sign In'
+                t('auth.sign_in')
               )}
             </button>
           </form>

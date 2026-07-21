@@ -12,5 +12,8 @@ export default defineConfig({
         changeOrigin: true,
       }
     }
+  },
+  build: {
+    target: 'es2020'  // Edge WebView2 (Chromium 100+) supports ES2020+ natively
   }
 })

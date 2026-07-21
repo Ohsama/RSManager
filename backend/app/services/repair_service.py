@@ -31,8 +31,10 @@ def generate_ticket_number() -> str:
 async def create_repair_ticket(
     db: AsyncSession, data: RepairTicketCreate, created_by_id: int
 ) -> RepairTicket:
+    ticket_num = generate_ticket_number()
     ticket = RepairTicket(
-        ticket_number=generate_ticket_number(),
+        ticket_number=ticket_num,
+        barcode=ticket_num,  # We use the ticket number as the barcode
         customer_id=data.customer_id,
         device_brand=data.device_brand,
         device_model=data.device_model,
@@ -40,6 +42,7 @@ async def create_repair_ticket(
         lock_type=data.lock_type,
         security_lock=data.security_lock,
         intake_condition_notes=data.intake_condition_notes,
+        intake_checklist=data.intake_checklist,
         reported_fault=data.reported_fault,
         estimated_cost=data.estimated_cost,
         technician_id=data.technician_id,
@@ -93,16 +96,17 @@ async def update_ticket_status(
     db: AsyncSession, ticket_id: int, new_status: RepairStatus
 ) -> RepairTicket:
     ticket = await get_ticket(db, ticket_id)
-    allowed = VALID_TRANSITIONS.get(ticket.current_status, [])
-    if new_status not in allowed:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Cannot transition from '{ticket.current_status}' to '{new_status}'. "
-                   f"Allowed: {[s.value for s in allowed]}",
-        )
+    # Removing VALID_TRANSITIONS enforcement to allow technicians full flexibility 
+    # (skipping steps, moving backwards, etc) via Kanban drag and drop.
     ticket.current_status = new_status
-    if new_status == RepairStatus.collected:
-        ticket.collected_at = datetime.utcnow()
+    now = datetime.utcnow()
+    
+    if new_status == RepairStatus.in_progress and not ticket.started_at:
+        ticket.started_at = now
+    elif new_status in [RepairStatus.ready, RepairStatus.unrepairable] and not ticket.completed_at:
+        ticket.completed_at = now
+    elif new_status == RepairStatus.collected:
+        ticket.collected_at = now
     await db.commit()
     await db.refresh(ticket)
     return ticket
@@ -237,9 +241,78 @@ async def get_all_tickets(
     return result.scalars().all()
 
 
+KANBAN_STATUSES = [
+    RepairStatus.received,
+    RepairStatus.diagnosed,
+    RepairStatus.awaiting_parts,
+    RepairStatus.in_progress,
+    RepairStatus.testing,
+    RepairStatus.ready,
+]
+
+ARCHIVED_STATUSES = [RepairStatus.collected, RepairStatus.unrepairable]
+
+
 async def get_kanban_board(db: AsyncSession) -> dict:
-    tickets = await get_all_tickets(db)
-    board = {s.value: [] for s in RepairStatus}
+    """Returns active (non-archived) tickets grouped by status for Kanban view."""
+    query = (
+        select(RepairTicket)
+        .options(
+            selectinload(RepairTicket.customer),
+            selectinload(RepairTicket.technician),
+            selectinload(RepairTicket.parts_used).selectinload(RepairPartUsed.inventory_item),
+        )
+        .where(RepairTicket.current_status.in_(KANBAN_STATUSES))
+        .order_by(RepairTicket.created_at.asc())
+    )
+    result = await db.execute(query)
+    tickets = result.scalars().all()
+
+    board = {s.value: [] for s in KANBAN_STATUSES}
     for ticket in tickets:
         board[ticket.current_status.value].append(ticket)
     return board
+
+
+async def get_archived_tickets(db: AsyncSession) -> List[RepairTicket]:
+    """Returns archived tickets (collected + unrepairable) for the archive view."""
+    query = (
+        select(RepairTicket)
+        .options(
+            selectinload(RepairTicket.customer),
+            selectinload(RepairTicket.technician),
+            selectinload(RepairTicket.parts_used).selectinload(RepairPartUsed.inventory_item),
+        )
+        .where(RepairTicket.current_status.in_(ARCHIVED_STATUSES))
+        .order_by(RepairTicket.created_at.desc())
+    )
+    result = await db.execute(query)
+    return result.scalars().all()
+
+
+async def search_tickets(db: AsyncSession, query_str: str) -> List[RepairTicket]:
+    """Search tickets by ticket number, customer name, device brand/model."""
+    from sqlalchemy import or_, func
+    from app.models.customers import Customer
+    search = f"%{query_str}%"
+    q = (
+        select(RepairTicket)
+        .options(
+            selectinload(RepairTicket.customer),
+            selectinload(RepairTicket.technician),
+            selectinload(RepairTicket.parts_used).selectinload(RepairPartUsed.inventory_item),
+        )
+        .where(
+            or_(
+                RepairTicket.ticket_number.ilike(search),
+                RepairTicket.barcode.ilike(search),
+                RepairTicket.device_brand.ilike(search),
+                RepairTicket.device_model.ilike(search),
+                RepairTicket.imei_serial.ilike(search),
+            )
+        )
+        .order_by(RepairTicket.created_at.desc())
+        .limit(20)
+    )
+    result = await db.execute(q)
+    return result.scalars().all()

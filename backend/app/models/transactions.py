@@ -1,3 +1,4 @@
+from typing import List, Optional
 import enum
 from datetime import datetime
 from decimal import Decimal
@@ -25,23 +26,23 @@ class Transaction(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     invoice_number: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)
     transaction_type: Mapped[TransactionType] = mapped_column(SAEnum(TransactionType), nullable=False)
-    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id"), nullable=True)
+    customer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("customers.id"), nullable=True)
     cashier_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
-    register_session_id: Mapped[int | None] = mapped_column(ForeignKey("cash_register_logs.id"), nullable=True)
+    register_session_id: Mapped[Optional[int]] = mapped_column(ForeignKey("cash_register_logs.id"), nullable=True)
     subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
     trade_in_discount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
     total_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
-    cash_tendered: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
-    change_given: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    cash_tendered: Mapped[Optional[Decimal]] = mapped_column(Numeric(12, 2), nullable=True)
+    change_given: Mapped[Optional[Decimal]] = mapped_column(Numeric(12, 2), nullable=True)
     payment_method: Mapped[PaymentMethod] = mapped_column(
         SAEnum(PaymentMethod), nullable=False, default=PaymentMethod.cash
     )
-    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     customer: Mapped["Customer"] = relationship("Customer")
     cashier: Mapped["User"] = relationship("User")
-    items: Mapped[list["TransactionItem"]] = relationship(
+    items: Mapped[List["TransactionItem"]] = relationship(
         "TransactionItem", back_populates="transaction", cascade="all, delete-orphan"
     )
 
@@ -65,8 +66,8 @@ class TransactionItem(Base):
     transaction_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), nullable=False)
     item_type: Mapped[TransactionItemType] = mapped_column(SAEnum(TransactionItemType), nullable=False)
     description: Mapped[str] = mapped_column(String(300), nullable=False)
-    inventory_item_id: Mapped[int | None] = mapped_column(ForeignKey("inventory_items.id"), nullable=True)
-    repair_ticket_id: Mapped[int | None] = mapped_column(ForeignKey("repair_tickets.id"), nullable=True)
+    inventory_item_id: Mapped[Optional[int]] = mapped_column(ForeignKey("inventory_items.id"), nullable=True)
+    repair_ticket_id: Mapped[Optional[int]] = mapped_column(ForeignKey("repair_tickets.id"), nullable=True)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     cost_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)

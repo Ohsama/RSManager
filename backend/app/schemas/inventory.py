@@ -9,7 +9,7 @@ class InventoryItemCreate(BaseModel):
     item_type: ItemType
     item_name: str
     brand: Optional[str] = None
-    compatibility_models: Optional[List[str]] = None
+    compatibility_device_ids: Optional[List[int]] = None
     barcode: Optional[str] = None
     imei_serial: Optional[str] = None
     cost_price: Decimal = Decimal("0")
@@ -24,7 +24,7 @@ class InventoryItemCreate(BaseModel):
 class InventoryItemUpdate(BaseModel):
     item_name: Optional[str] = None
     brand: Optional[str] = None
-    compatibility_models: Optional[List[str]] = None
+    compatibility_device_ids: Optional[List[int]] = None
     barcode: Optional[str] = None
     imei_serial: Optional[str] = None
     cost_price: Optional[Decimal] = None
@@ -42,7 +42,7 @@ class InventoryItemResponse(BaseModel):
     item_type: ItemType
     item_name: str
     brand: Optional[str]
-    compatibility_models: Optional[List[str]]
+    compatibility_device_ids: Optional[List[int]] = None
     barcode: Optional[str]
     imei_serial: Optional[str]
     cost_price: Decimal
@@ -67,6 +67,8 @@ class InventoryItemResponse(BaseModel):
         data = cls.model_validate(item)
         data.available_quantity = item.stock_quantity - item.allocated_quantity
         data.is_low_stock = item.stock_quantity <= item.low_stock_threshold
+        if hasattr(item, "compatible_devices") and item.compatible_devices:
+            data.compatibility_device_ids = [d.id for d in item.compatible_devices]
         return data
 
 

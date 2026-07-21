@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { Wallet, CheckCircle, AlertCircle } from 'lucide-react';
 import clsx from 'clsx';
+import { useTranslation } from 'react-i18next';
 
 export default function RegisterSession() {
+  const { t } = useTranslation();
   const [activeSession, setActiveSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -78,13 +80,13 @@ export default function RegisterSession() {
           <div className="flex items-center space-x-4">
             <Wallet className="w-8 h-8" />
             <div>
-              <h2 className="text-xl font-bold">Cash Register</h2>
-              <p className="text-emerald-100">{activeSession ? 'Session is OPEN' : 'Session is CLOSED'}</p>
+              <h2 className="text-xl font-bold">{t('register.title')}</h2>
+              <p className="text-emerald-100">{activeSession ? t('register.session_open') : t('register.session_closed')}</p>
             </div>
           </div>
           {activeSession && (
             <div className="text-right">
-              <p className="text-sm text-emerald-100">Opened At</p>
+              <p className="text-sm text-emerald-100">{t('register.opened_at')}</p>
               <p className="font-medium">{new Date(activeSession.opening_time).toLocaleTimeString()}</p>
             </div>
           )}
@@ -107,7 +109,7 @@ export default function RegisterSession() {
           {!activeSession ? (
             <form onSubmit={handleOpenRegister} className="space-y-6">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Opening Cash Balance (DA)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-2">{t('register.opening_cash')}</label>
                 <input
                   type="number"
                   min="0"
@@ -118,25 +120,25 @@ export default function RegisterSession() {
                   className="w-full text-2xl py-3 px-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none"
                   placeholder="0"
                 />
-                <p className="mt-2 text-sm text-slate-500">Count the drawer before opening the shift.</p>
+                <p className="mt-2 text-sm text-slate-500">{t('register.count_drawer')}</p>
               </div>
               <button
                 type="submit"
                 disabled={actionLoading}
                 className="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50"
               >
-                {actionLoading ? 'Opening...' : 'Open Register'}
+                {actionLoading ? t('register.opening') : t('register.open_register')}
               </button>
             </form>
           ) : (
             <form onSubmit={handleCloseRegister} className="space-y-6">
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl mb-6">
                 <p className="text-sm text-slate-500">Opening Cash: <span className="font-bold text-slate-900">{activeSession.opening_cash} DA</span></p>
-                <p className="text-sm text-slate-500 mt-1">Cashier: <span className="font-bold text-slate-900">{activeSession.user_name}</span></p>
+                <p className="text-sm text-slate-500 mt-1">{t('register.cashier')} <span className="font-bold text-slate-900">{activeSession.user_name}</span></p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Actual Closing Cash (DA)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-2">{t('register.actual_closing')}</label>
                 <input
                   type="number"
                   min="0"
@@ -150,12 +152,12 @@ export default function RegisterSession() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Closing Notes (Optional)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-2">{t('register.closing_notes')}</label>
                 <textarea
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   className="w-full py-3 px-4 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none"
-                  placeholder="Any discrepancies?"
+                  placeholder={t('register.discrepancies')}
                   rows={2}
                 />
               </div>
@@ -165,7 +167,7 @@ export default function RegisterSession() {
                 disabled={actionLoading}
                 className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50"
               >
-                {actionLoading ? 'Closing...' : 'Close Register Session'}
+                {actionLoading ? t('register.closing') : t('register.close_register')}
               </button>
             </form>
           )}

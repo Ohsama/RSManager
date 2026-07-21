@@ -5,6 +5,7 @@ from app.models.repairs import RepairTicket, RepairPartUsed, RepairStatus, LockT
 from app.models.transactions import Transaction, TransactionItem, TransactionType, PaymentMethod, TransactionItemType
 from app.models.cash_register import CashRegisterLog, RegisterStatus
 from app.models.suppliers import Supplier, PurchaseOrder, PurchaseItem, PurchaseStatus
+from app.models.devices import DeviceBrand, DeviceModel, inventory_device_compatibility
 
 __all__ = [
     "User", "UserRole",
@@ -13,5 +14,6 @@ __all__ = [
     "RepairTicket", "RepairPartUsed", "RepairStatus", "LockType",
     "Transaction", "TransactionItem", "TransactionType", "PaymentMethod", "TransactionItemType",
     "CashRegisterLog", "RegisterStatus",
-    "Supplier", "PurchaseOrder", "PurchaseItem", "PurchaseStatus"
+    "Supplier", "PurchaseOrder", "PurchaseItem", "PurchaseStatus",
+    "DeviceBrand", "DeviceModel", "inventory_device_compatibility"
 ]

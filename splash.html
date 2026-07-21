@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSManager Starting...</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #0f172a 0%, #020617 100%);
+            color: #f8fafc;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            position: relative;
+        }
+
+        /* Subtle background glow */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.1) 0%, rgba(15, 23, 42, 0) 70%);
+            transform: translate(-50%, -50%);
+            z-index: 0;
+        }
+
+        .content {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .logo-container {
+            position: relative;
+            margin-bottom: 1.5rem;
+            animation: float 4s ease-in-out infinite;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            padding: 20px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        svg {
+            color: #38bdf8;
+            filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.5));
+        }
+
+        .title {
+            font-size: 2.25rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 0;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            font-weight: 700;
+            color: #38bdf8;
+            margin-top: 0.5rem;
+            margin-bottom: 2.5rem;
+            opacity: 0.9;
+        }
+
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 280px;
+        }
+
+        .loading-bar-container {
+            width: 100%;
+            height: 6px;
+            background-color: rgba(30, 41, 59, 0.5);
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .loading-bar {
+            height: 100%;
+            width: 30%;
+            background: linear-gradient(90deg, #0284c7, #38bdf8, #0284c7);
+            background-size: 200% 100%;
+            border-radius: 6px;
+            animation: slide 2s ease-in-out infinite alternate, shimmer 2s linear infinite;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+        }
+
+        .status-text {
+            margin-top: 1.25rem;
+            font-size: 0.875rem;
+            color: #64748b;
+            font-weight: 500;
+            animation: pulse 2s ease-in-out infinite;
+            letter-spacing: 0.05em;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes slide {
+            0% { transform: translateX(-100%); width: 30%; }
+            50% { width: 50%; }
+            100% { transform: translateX(250%); width: 30%; }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 100% 0; }
+            100% { background-position: -100% 0; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; color: #94a3b8; }
+        }
+    </style>
+</head>
+<body>
+    <div class="content">
+        <div class="logo-container">
+            <!-- Modern Tech/Wrench SVG -->
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                <line x1="8.5" y1="15.5" x2="10" y2="14"></line>
+            </svg>
+        </div>
+        
+        <h1 class="title">RSManager</h1>
+        <p class="subtitle">Professional</p>
+
+        <div class="loading-container">
+            <div class="loading-bar-container">
+                <div class="loading-bar"></div>
+            </div>
+            <p class="status-text">INITIALIZING ENGINE...</p>
+        </div>
+    </div>
+
+    <script>
+        const statusText = document.querySelector('.status-text');
+        const states = [
+            'STARTING CORE SERVICES...',
+            'LOADING DATABASE...',
+            'PREPARING WORKSPACE...'
+        ];
+        
+        let stateIndex = 0;
+        const textInterval = setInterval(() => {
+            stateIndex = (stateIndex + 1) % states.length;
+            statusText.innerText = states[stateIndex];
+        }, 1500);
+
+        setInterval(() => {
+            fetch('http://127.0.0.1:8000/health')
+                .then(res => {
+                    if(res.ok) {
+                        clearInterval(textInterval);
+                        statusText.innerText = 'SYSTEM READY.';
+                        statusText.style.color = '#38bdf8';
+                        statusText.style.animation = 'none';
+                        setTimeout(() => { window.location.href = 'http://127.0.0.1:8000'; }, 400);
+                    }
+                })
+                .catch(() => {});
+        }, 500);
+    </script>
+</body>
+</html>

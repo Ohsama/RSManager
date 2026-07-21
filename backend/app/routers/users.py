@@ -29,10 +29,13 @@ async def create_user(
     existing = await db.execute(select(User).where(User.username == data.username))
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=409, detail="Username already exists")
+        
+    email_val = data.email if data.email and data.email.strip() != "" else None
+    
     user = User(
         username=data.username,
         full_name=data.full_name,
-        email=data.email,
+        email=email_val,
         role=data.role,
         hashed_password=hash_password(data.password) if data.password else None,
         hashed_pin=hash_pin(data.pin) if data.pin else None,
@@ -54,7 +57,12 @@ async def update_user(
     user = result.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    for field, value in data.model_dump(exclude_unset=True).items():
+        
+    update_data = data.model_dump(exclude_unset=True)
+    if "email" in update_data and (not update_data["email"] or update_data["email"].strip() == ""):
+        update_data["email"] = None
+        
+    for field, value in update_data.items():
         setattr(user, field, value)
     await db.commit()
     await db.refresh(user)

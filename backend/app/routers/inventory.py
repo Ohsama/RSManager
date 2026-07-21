@@ -15,10 +15,11 @@ router = APIRouter(prefix="/inventory", tags=["Inventory"])
 async def list_items(
     item_type: Optional[ItemType] = None,
     search: Optional[str] = Query(None),
+    include_inactive: bool = Query(False),
     db: AsyncSession = Depends(get_db),
     _=Depends(get_current_user),
 ):
-    items = await inventory_service.get_all_items(db, item_type=item_type, search=search)
+    items = await inventory_service.get_all_items(db, item_type=item_type, search=search, include_inactive=include_inactive)
     return [InventoryItemResponse.from_orm_with_computed(i) for i in items]
 
 

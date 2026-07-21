@@ -1,41 +1,49 @@
-# RSManager - Point of Sale & Repair Shop Management System
+# RSManager
 
-RSManager is a comprehensive full-stack solution built to manage electronics repair shops, inventory, point of sale (POS) transactions, customers, and suppliers.
+RSManager is a comprehensive, modern Repair Shop Management system built specifically for electronics and mobile repair businesses. It features a robust Python/FastAPI backend and a sleek React/Vite frontend designed for maximum efficiency and a premium user experience.
 
 ## Features
-- **Point of Sale (POS):** Fast checkout with barcode scanning support, custom items, trade-in discounts, and thermal receipt printing.
-- **Repair Ticketing:** Track customer device repairs through custom kanban workflows (Received, Diagnosed, Awaiting Parts, Ready, Collected).
-- **Inventory Management:** Track retail items, spare parts, and used phones with low stock alerts and barcode generation.
-- **Supplier & Purchase Orders:** Manage suppliers and generate purchase orders to restock inventory automatically.
-- **Customer Loyalty:** Track customer history and award loyalty points automatically on purchases.
-- **Role-Based Access:** Owner, Manager, Technician, and Cashier roles with secure authentication and PIN codes for cashiers.
-- **Analytics Dashboard:** Real-time metrics on sales, profit, and pending repairs.
+
+- **Repair Tracking (Kanban)**: Track repair tickets through their lifecycle (Received, Diagnosed, In Progress, Ready, Collected, Unrepairable).
+- **Inventory Management**: Maintain a catalog of parts, accessories, and components.
+- **Point of Sale (POS)**: Quickly ring up customers and print receipts.
+- **Customer Management**: Keep track of customer history and repair history.
+- **Supplier & Purchase Management**: Manage part restocking efficiently.
+- **Device Specifications**: Catalog device models and link them to compatible inventory parts.
+- **Offline / Local Deployment**: Built to run as a local desktop application or hosted web app.
 
 ## Tech Stack
-- **Frontend:** React (Vite), TypeScript, TailwindCSS, Zustand
-- **Backend:** Python (FastAPI), SQLAlchemy (Async), PostgreSQL
-- **Authentication:** JWT & bcrypt
-- **PDF Generation:** ReportLab
-- **Hardware Integration:** python-escpos (Thermal Printers)
 
-## Setup Instructions
+### Backend
+- **Framework**: FastAPI (Python 3.8+)
+- **Database**: SQLite (via SQLAlchemy and aiosqlite)
+- **Migrations**: Alembic
+- **Authentication**: JWT
+
+### Frontend
+- **Framework**: React 18, Vite
+- **Styling**: Tailwind CSS
+- **Icons**: Lucide React
+- **HTTP Client**: Axios
+
+## Getting Started
 
 ### Backend Setup
-1. Navigate to the `backend/` directory.
+1. Navigate to the `backend` directory.
 2. Create a virtual environment: `python -m venv venv`
-3. Activate it: `.\venv\Scripts\Activate.ps1` (Windows) or `source venv/bin/activate` (Mac/Linux)
-4. Install dependencies: `pip install -r requirements.txt`
-5. Copy `.env.example` to `.env` and fill in your PostgreSQL `DATABASE_URL` and `SECRET_KEY`.
-6. Run migrations (if Alembic is set up) or start the server to auto-create tables:
-   ```bash
-   uvicorn app.main:app --reload
-   ```
+3. Activate it: `venv\Scripts\activate` (Windows)
+4. Install requirements: `pip install -r requirements.txt`
+5. Run migrations: `alembic upgrade head`
+6. Start the API: `uvicorn app.main:app --reload`
 
 ### Frontend Setup
-1. Navigate to the `frontend/` directory.
+1. Navigate to the `frontend` directory.
 2. Install dependencies: `npm install`
-3. Start the development server: `npm run dev`
+3. Start the dev server: `npm run dev`
 
 ---
 
 *Copyright (c) 2026 Ohsama. All Rights Reserved.*
+
+## License
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

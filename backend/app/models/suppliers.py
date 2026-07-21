@@ -1,3 +1,4 @@
+from typing import List, Optional
 import enum
 from datetime import datetime
 from decimal import Decimal
@@ -15,15 +16,15 @@ class Supplier(Base):
     
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
-    contact_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    email: Mapped[str | None] = mapped_column(String(150), nullable=True)
-    address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    contact_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    email: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    address: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
-    purchases: Mapped[list["PurchaseOrder"]] = relationship("PurchaseOrder", back_populates="supplier")
+    purchases: Mapped[List["PurchaseOrder"]] = relationship("PurchaseOrder", back_populates="supplier")
 
 class PurchaseOrder(Base):
     __tablename__ = "purchase_orders"
@@ -33,12 +34,12 @@ class PurchaseOrder(Base):
     supplier_id: Mapped[int] = mapped_column(ForeignKey("suppliers.id"), nullable=False)
     total_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0.0)
     status: Mapped[PurchaseStatus] = mapped_column(SAEnum(PurchaseStatus), nullable=False, default=PurchaseStatus.completed)
-    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     supplier: Mapped["Supplier"] = relationship("Supplier", back_populates="purchases")
-    items: Mapped[list["PurchaseItem"]] = relationship("PurchaseItem", back_populates="purchase_order", cascade="all, delete-orphan")
+    items: Mapped[List["PurchaseItem"]] = relationship("PurchaseItem", back_populates="purchase_order", cascade="all, delete-orphan")
 
 class PurchaseItem(Base):
     __tablename__ = "purchase_items"

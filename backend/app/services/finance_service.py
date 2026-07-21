@@ -1,3 +1,4 @@
+from typing import Optional
 from datetime import datetime, date
 from decimal import Decimal
 from fastapi import HTTPException, status
@@ -69,7 +70,7 @@ async def close_register(
     return session
 
 
-async def get_active_session(db: AsyncSession, user_id: int) -> CashRegisterLog | None:
+async def get_active_session(db: AsyncSession, user_id: int) -> Optional[CashRegisterLog]:
     result = await db.execute(
         select(CashRegisterLog).where(
             CashRegisterLog.user_id == user_id,

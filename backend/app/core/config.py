@@ -1,9 +1,11 @@
 from pydantic_settings import BaseSettings
 from typing import Optional
+import os
 
 
 class Settings(BaseSettings):
-    DATABASE_URL: str = "postgresql+asyncpg://rsmanager:password@db:5432/rsmanager"
+    # SQLite: database file will be created next to the backend folder
+    DATABASE_URL: str = "sqlite+aiosqlite:///rsmanager.db"
     SECRET_KEY: str = "change-this-secret-key-in-production"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480

@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { Download, FileSpreadsheet } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export default function Reports() {
+  const { t } = useTranslation();
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [loading, setLoading] = useState(false);
 
   const downloadReport = async () => {
     if (!startDate || !endDate) {
-      alert("Please select both start and end dates.");
+      alert(t('reports.alert_dates'));
       return;
     }
     setLoading(true);
@@ -25,7 +27,7 @@ export default function Reports() {
       link.click();
       link.parentNode?.removeChild(link);
     } catch (err) {
-      alert("Failed to generate report.");
+      alert(t('reports.alert_failed'));
     } finally {
       setLoading(false);
     }
@@ -37,15 +39,15 @@ export default function Reports() {
         <div className="p-8 bg-slate-900 text-white flex items-center space-x-4">
           <FileSpreadsheet className="w-10 h-10 text-brand-400" />
           <div>
-            <h1 className="text-2xl font-bold">Financial Reports</h1>
-            <p className="text-slate-400">Export Sales, Repairs, and Inventory data to Excel.</p>
+            <h1 className="text-2xl font-bold">{t('reports.title')}</h1>
+            <p className="text-slate-400">{t('reports.subtitle')}</p>
           </div>
         </div>
         
         <div className="p-8 space-y-6">
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Start Date</label>
+              <label className="block text-sm font-medium text-slate-700 mb-2">{t('reports.start_date')}</label>
               <input 
                 type="date" 
                 value={startDate}
@@ -54,7 +56,7 @@ export default function Reports() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">End Date</label>
+              <label className="block text-sm font-medium text-slate-700 mb-2">{t('reports.end_date')}</label>
               <input 
                 type="date" 
                 value={endDate}
@@ -73,17 +75,17 @@ export default function Reports() {
               {loading ? (
                  <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
               ) : (
-                <><Download className="w-5 h-5 mr-2" /> Download Excel Report</>
+                <><Download className="w-5 h-5 mr-2" /> {t('reports.download_btn')}</>
               )}
             </button>
           </div>
           
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-sm text-slate-600">
-            <strong>What's included?</strong> The Excel file contains 3 sheets:
+            <strong>{t('reports.whats_included')}</strong> {t('reports.included_desc')}
             <ul className="list-disc ml-5 mt-2 space-y-1">
-              <li><strong>Sales:</strong> Detailed breakdown of all POS transactions.</li>
-              <li><strong>Repairs:</strong> All tickets created in the period, with parts cost and profit margins.</li>
-              <li><strong>Inventory:</strong> Current snapshot of all stock levels and valuation.</li>
+              <li><strong>{t('reports.sales')}</strong> {t('reports.sales_desc')}</li>
+              <li><strong>{t('reports.repairs')}</strong> {t('reports.repairs_desc')}</li>
+              <li><strong>{t('reports.inventory')}</strong> {t('reports.inventory_desc')}</li>
             </ul>
           </div>
         </div>

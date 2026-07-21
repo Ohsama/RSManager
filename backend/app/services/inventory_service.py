@@ -1,8 +1,10 @@
 from typing import List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, or_, func
+from sqlalchemy.orm import selectinload
 from fastapi import HTTPException, status
 from app.models.inventory import InventoryItem, ItemType
+from app.models.devices import DeviceModel
 from app.schemas.inventory import InventoryItemCreate, InventoryItemUpdate
 
 
@@ -12,7 +14,7 @@ async def get_all_items(
     search: Optional[str] = None,
     include_inactive: bool = False,
 ) -> List[InventoryItem]:
-    query = select(InventoryItem)
+    query = select(InventoryItem).options(selectinload(InventoryItem.compatible_devices))
     if not include_inactive:
         query = query.where(InventoryItem.is_active == True)
     if item_type:
@@ -32,7 +34,11 @@ async def get_all_items(
 
 
 async def get_item_by_id(db: AsyncSession, item_id: int) -> InventoryItem:
-    result = await db.execute(select(InventoryItem).where(InventoryItem.id == item_id))
+    result = await db.execute(
+        select(InventoryItem)
+        .options(selectinload(InventoryItem.compatible_devices))
+        .where(InventoryItem.id == item_id)
+    )
     item = result.scalar_one_or_none()
     if not item:
         raise HTTPException(status_code=404, detail=f"Inventory item {item_id} not found")
@@ -41,7 +47,9 @@ async def get_item_by_id(db: AsyncSession, item_id: int) -> InventoryItem:
 
 async def search_items(db: AsyncSession, query: str) -> List[InventoryItem]:
     result = await db.execute(
-        select(InventoryItem).where(
+        select(InventoryItem)
+        .options(selectinload(InventoryItem.compatible_devices))
+        .where(
             InventoryItem.is_active == True,
             or_(
                 InventoryItem.item_name.ilike(f"%{query}%"),
@@ -93,10 +101,19 @@ async def create_item(db: AsyncSession, data: InventoryItemCreate) -> InventoryI
                 detail=f"An active inventory item with barcode '{data.barcode}' already exists."
             )
 
-    item = InventoryItem(**data.model_dump())
+    # Remove compatibility_device_ids from model_dump to handle manually
+    dump_data = data.model_dump()
+    device_ids = dump_data.pop("compatibility_device_ids", None)
+    
+    item = InventoryItem(**dump_data)
+    
+    if device_ids:
+        devices_res = await db.execute(select(DeviceModel).where(DeviceModel.id.in_(device_ids)))
+        item.compatible_devices = list(devices_res.scalars().all())
+
     db.add(item)
     await db.commit()
-    await db.refresh(item)
+    await db.refresh(item, attribute_names=['compatible_devices'])
     return item
 
 
@@ -134,10 +151,17 @@ async def update_item(db: AsyncSession, item_id: int, data: InventoryItemUpdate)
                 detail=f"An active inventory item with barcode '{update_data['barcode']}' already exists."
             )
 
+    device_ids = update_data.pop("compatibility_device_ids", None)
+
     for field, value in update_data.items():
         setattr(item, field, value)
+        
+    if device_ids is not None:
+        devices_res = await db.execute(select(DeviceModel).where(DeviceModel.id.in_(device_ids)))
+        item.compatible_devices = list(devices_res.scalars().all())
+
     await db.commit()
-    await db.refresh(item)
+    await db.refresh(item, attribute_names=['compatible_devices'])
     return item
 
 

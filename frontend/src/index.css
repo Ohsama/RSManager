@@ -1,9 +1,249 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  body {
-    @apply bg-slate-50 text-slate-900;
+  :root {
+    /* ── LIGHT MODE — Clean neutral base ─────────────────────────────── */
+    --color-background:                #f8fafc;
+    --color-on-background:             #0f172a;
+    --color-surface:                   #ffffff;
+    --color-surface-dim:               #f1f5f9;
+    --color-surface-bright:            #ffffff;
+    --color-surface-container-lowest:  #ffffff;
+    --color-surface-container-low:     #f8fafc;
+    --color-surface-container:         #f1f5f9;
+    --color-surface-container-high:    #e2e8f0;
+    --color-surface-container-highest: #cbd5e1;
+    --color-on-surface:                #0f172a;
+    --color-on-surface-variant:        #334155;
+
+    /* Sapphire Blue primary */
+    --color-primary:                   #2563eb;
+    --color-on-primary:                #ffffff;
+    --color-primary-container:         #3b82f6;
+    --color-on-primary-container:      #eff6ff;
+    --color-primary-fixed:             #bfdbfe;
+
+    --color-secondary:                 #1d4ed8;
+    --color-on-secondary:              #ffffff;
+    --color-secondary-container:       #dbeafe;
+    --color-on-secondary-container:    #1e3a8a;
+
+    --color-error:                     #ef4444;
+    --color-on-error:                  #ffffff;
+    --color-error-container:           #fecaca;
+    --color-on-error-container:        #7f1d1d;
+    --color-outline:                   #94a3b8;
+    --color-outline-variant:           #cbd5e1;
+
+    /* Surface tint for glassmorphism */
+    --color-surface-tint:              #3b82f6;
   }
+
+  .dark {
+    /* ── DARK MODE — Deep Slate & Sapphire "Perfect Professional" ────── */
+    --color-background:                #020617;
+    --color-on-background:             #f8fafc;
+    --color-surface:                   #020617;
+    --color-surface-dim:               #020617;
+    --color-surface-bright:            #1e293b;
+    --color-surface-container-lowest:  #000000;
+    --color-surface-container-low:     #0f172a;
+    --color-surface-container:         #1e293b;
+    --color-surface-container-high:    #334155;
+    --color-surface-container-highest: #475569;
+    --color-on-surface:                #f8fafc;
+    --color-on-surface-variant:        #94a3b8;
+
+    /* Professional Blue accent */
+    --color-primary:                   #3b82f6;
+    --color-on-primary:                #eff6ff;
+    --color-primary-container:         #2563eb;
+    --color-on-primary-container:      #dbeafe;
+    --color-primary-fixed:             #60a5fa;
+
+    --color-secondary:                 #64748b;
+    --color-on-secondary:              #f8fafc;
+    --color-secondary-container:       #475569;
+    --color-on-secondary-container:    #e2e8f0;
+
+    --color-error:                     #f87171;
+    --color-on-error:                  #450a0a;
+    --color-error-container:           #7f1d1d;
+    --color-on-error-container:        #fecaca;
+    --color-outline:                   #475569;
+    --color-outline-variant:           #334155;
+
+    /* Surface tint for glow effects */
+    --color-surface-tint:              #3b82f6;
+  }
+
+  body {
+    @apply bg-background text-on-background font-sans antialiased;
+    transition: background-color 0.4s ease, color 0.4s ease;
+  }
+
+  /* ── Page Transition Root ──────────────────────────────────────────────── */
+  #root {
+    animation: fadeIn 0.5s ease-out;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ANIMATIONS & TRANSITIONS
+   ══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0);     }
+}
+
+@keyframes slideInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1);    }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+  50%       { box-shadow: 0 0 12px 4px rgba(59, 130, 246, 0.25); }
+}
+
+/* Page content fade-in on route change */
+.page-enter {
+  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Cards animate in on mount */
+.card-enter {
+  animation: slideInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Sidebar items stagger-in */
+.nav-item-enter {
+  animation: slideInLeft 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Modal / dropdown scale-in */
+.dropdown-enter {
+  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Green glow on active sidebar item */
+.nav-active-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+/* Skeleton loading shimmer */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-container-low) 25%,
+    var(--color-surface-container)     50%,
+    var(--color-surface-container-low) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 6px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SMOOTH TRANSITIONS — Applied globally for polished feel
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* All interactive elements get smooth transitions */
+a, button, [role="button"], input, select, textarea, [role="tab"],
+[role="menuitem"], label, .nav-link {
+  transition: color 0.18s ease, background-color 0.18s ease,
+              border-color 0.18s ease, opacity 0.18s ease,
+              box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+/* Cards hover lift effect */
+.hover-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+/* Dark mode: card blue glow on hover */
+.dark .hover-lift:hover {
+  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.08),
+              0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* ── Desktop WebView Overrides ──────────────────────────────────────────────
+   These rules make the app feel like a native desktop application when
+   running inside the PyQt5 / Chromium WebView.
+   ─────────────────────────────────────────────────────────────────────── */
+
+/* Prevent accidental text selection on interactive chrome elements */
+nav, aside, header, .sidebar, button, [role="button"],
+[role="tab"], [role="menuitem"], label {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Allow normal selection inside input fields, textareas, and content areas */
+input, textarea, [contenteditable], .selectable, td, th, p {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Slim, native-looking scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(59, 130, 246, 0.2);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(59, 130, 246, 0.45);
+}
+
+/* Remove the blue tap highlight on clickable elements (mobile/WebView) */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Custom Scrollbar utility class ─────────────────────────────────────── */
+.custom-scrollbar::-webkit-scrollbar { width: 4px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(59, 130, 246, 0.2);
+  border-radius: 2px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(59, 130, 246, 0.4);
+}
+
+/* ── Focus ring consistent with green theme ─────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
 }

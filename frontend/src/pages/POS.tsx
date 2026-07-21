@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { api, openPdfInline } from '../lib/api';
+import { api } from '../lib/api';
 import { Search, Plus, Minus, Printer, CheckCircle, CreditCard, Banknote } from 'lucide-react';
 import clsx from 'clsx';
+import { useTranslation } from 'react-i18next';
 
 export default function POS() {
+  const { t } = useTranslation();
   const [cart, setCart] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<any[]>([]);
@@ -87,7 +89,45 @@ export default function POS() {
     if (e.key === 'Enter') {
       e.preventDefault();
       if (!search.trim()) return;
+      
       try {
+        // Check if it's a repair ticket barcode
+        if (search.toUpperCase().startsWith('TKT-')) {
+          const { data: ticket } = await api.get(`/repairs/barcode/${search.toUpperCase()}`);
+          if (ticket) {
+            if (ticket.current_status === 'collected') {
+              alert('This ticket has already been collected and paid for.');
+              setSearch('');
+              return;
+            }
+            // Check if already in cart
+            if (cart.find(c => c.repair_ticket_id === ticket.id)) {
+              alert('Ticket is already in the cart.');
+              setSearch('');
+              return;
+            }
+            
+            setCart([...cart, {
+              repair_ticket_id: ticket.id,
+              item_type: 'repair_fee',
+              description: `Repair Service - ${ticket.device_brand} ${ticket.device_model} (TKT #${ticket.id})`,
+              unit_price: ticket.actual_service_fee || ticket.estimated_cost || 0,
+              quantity: 1,
+              max_stock: 1
+            }]);
+            
+            // Auto select customer if not set
+            if (!selectedCustomerId && ticket.customer_id) {
+              setSelectedCustomerId(ticket.customer_id.toString());
+            }
+            
+            setSearch('');
+            setItems([]);
+            return;
+          }
+        }
+
+        // Inventory barcode fallback
         const { data } = await api.get(`/inventory/search?q=${search}`);
         if (data && data.length > 0) {
           const exact = data.find((i: any) => i.barcode === search || i.imei_serial === search);
@@ -106,6 +146,7 @@ export default function POS() {
         }
       } catch (err) {
         console.error('Failed to search item by barcode scan', err);
+        alert('Item or ticket not found');
       }
     }
   };
@@ -173,38 +214,50 @@ export default function POS() {
   };
 
   const printReceipt = async () => {
-    if (!checkoutSuccess) return;
-    try {
-      await api.post(`/pos/receipt/${checkoutSuccess.id}/print`);
-      alert('Sent to thermal printer!');
-    } catch {
-      // Thermal printer not connected — open PDF in browser instead
-      await openPdfInline(`/pos/receipt/${checkoutSuccess.id}/pdf`);
+    if (checkoutSuccess) {
+      try {
+        const pdfUrl = `http://localhost:8000/api/pos/receipt/${checkoutSuccess.id}/pdf`;
+        // @ts-ignore
+        if (window.pywebview && window.pywebview.api && window.pywebview.api.print_pdf_url) {
+          // @ts-ignore
+          await window.pywebview.api.print_pdf_url(pdfUrl);
+        } else {
+          window.open(pdfUrl, '_blank');
+        }
+      } catch (err) {
+        console.error(err);
+      }
     }
   };
 
   if (checkoutSuccess) {
     return (
-      <div className="max-w-xl mx-auto mt-12 bg-white p-8 rounded-2xl shadow-sm border border-emerald-100 text-center">
-        <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6">
-          <CheckCircle className="w-10 h-10 text-emerald-600" />
+      <div className="max-w-xl mx-auto mt-12 bg-surface-container-lowest p-8 rounded-2xl shadow-sm border border-outline-variant text-center animate-in fade-in zoom-in-95 duration-300">
+        <div className="w-20 h-20 bg-primary/10 border border-primary/20 rounded-full flex items-center justify-center mx-auto mb-6">
+          <CheckCircle className="w-10 h-10 text-primary" />
         </div>
-        <h2 className="text-3xl font-bold text-slate-900 mb-2">Checkout Complete</h2>
-        <p className="text-slate-500 mb-8">Invoice #{checkoutSuccess.invoice_number}</p>
+        <h2 className="font-display text-3xl font-bold text-on-surface mb-2">{t('pos.checkout_complete')}</h2>
+        <p className="text-on-surface-variant mb-8 font-body-md">{t('pos.invoice')} #{checkoutSuccess.invoice_number}</p>
         
-        <div className="bg-slate-50 p-6 rounded-xl mb-8 text-left space-y-3">
-          <div className="flex justify-between text-lg"><span className="text-slate-500">Total Amount:</span> <span className="font-bold">{checkoutSuccess.total_amount} DA</span></div>
+        <div className="bg-surface-container p-6 rounded-xl mb-8 text-left space-y-3 border border-outline-variant">
+          <div className="flex justify-between text-lg">
+            <span className="text-on-surface-variant font-body-md">{t('pos.total_amount')}</span>
+            <span className="font-bold text-on-surface">{checkoutSuccess.total_amount} DA</span>
+          </div>
           {checkoutSuccess.change_given > 0 && (
-            <div className="flex justify-between text-lg text-emerald-600"><span className="font-medium">Change Due:</span> <span className="font-bold">{checkoutSuccess.change_given} DA</span></div>
+            <div className="flex justify-between text-lg text-primary">
+              <span className="font-medium font-body-md">{t('pos.change_due')}</span>
+              <span className="font-bold">{checkoutSuccess.change_given} DA</span>
+            </div>
           )}
         </div>
 
         <div className="flex space-x-4">
-          <button onClick={printReceipt} className="flex-1 bg-brand-600 hover:bg-brand-700 text-white py-3 rounded-xl font-medium flex items-center justify-center">
-            <Printer className="w-5 h-5 mr-2" /> Print Receipt
+          <button onClick={printReceipt} className="flex-1 bg-primary hover:bg-surface-tint text-on-primary py-3 rounded-xl font-bold flex items-center justify-center transition-colors">
+            <Printer className="w-5 h-5 mr-2" /> {t('pos.print_receipt')}
           </button>
-          <button onClick={() => setCheckoutSuccess(null)} className="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 py-3 rounded-xl font-medium">
-            New Sale
+          <button onClick={() => setCheckoutSuccess(null)} className="flex-1 bg-surface-container hover:bg-surface-container-high text-on-surface py-3 rounded-xl font-bold border border-outline-variant transition-colors">
+            {t('pos.new_sale')}
           </button>
         </div>
       </div>
@@ -212,149 +265,157 @@ export default function POS() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] space-x-6">
+    <div className="flex h-full animate-in fade-in slide-in-from-bottom-4 duration-500 overflow-hidden bg-background -mx-margin-desktop -mb-margin-desktop mt-[-32px]">
       {/* Left Area - Products */}
-      <div className="flex-1 flex flex-col space-y-4">
-        <div className="flex space-x-4">
+      <div className="flex-1 flex flex-col h-full border-r border-outline-variant bg-surface p-gutter overflow-hidden">
+        <div className="flex space-x-4 mb-6">
           <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant w-5 h-5" />
             <input 
               ref={searchInputRef}
               type="text" 
-              placeholder="Scan barcode or search items..." 
+              placeholder={t('pos.search_placeholder')} 
               value={search}
               onChange={e => setSearch(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="w-full pl-12 pr-4 py-4 bg-white border border-slate-200 rounded-xl shadow-sm text-lg focus:ring-2 focus:ring-brand-500 outline-none"
+              className="w-full pl-12 pr-4 py-3 bg-surface-container border border-outline-variant rounded focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-md text-body-md text-on-surface placeholder-on-surface-variant transition-colors"
               autoFocus
             />
             {items.length > 0 && (
-              <div className="absolute top-full mt-2 left-0 right-0 bg-white shadow-xl border border-slate-100 rounded-xl overflow-hidden z-20 max-h-96 overflow-y-auto">
+              <div className="absolute top-full mt-2 left-0 right-0 bg-surface-container-highest shadow-xl border border-outline-variant rounded-xl overflow-hidden z-20 max-h-96 overflow-y-auto">
                 {items.map(item => (
                   <button 
                     key={item.id} 
                     onClick={() => addToCart(item)}
                     disabled={(item.stock_quantity - item.allocated_quantity) <= 0}
-                    className="w-full text-left p-4 border-b border-slate-100 hover:bg-slate-50 transition flex justify-between items-center disabled:opacity-50"
+                    className="w-full text-left p-4 border-b border-outline-variant/50 hover:bg-surface-container-high transition flex justify-between items-center disabled:opacity-50"
                   >
                     <div>
-                      <p className="font-medium text-slate-900">{item.item_name}</p>
-                      <p className="text-sm text-slate-500">{item.barcode} • {item.stock_quantity - item.allocated_quantity} in stock</p>
+                      <p className="font-body-md font-semibold text-on-surface">{item.item_name}</p>
+                      <p className="font-label-sm text-on-surface-variant">{item.barcode} • {item.stock_quantity - item.allocated_quantity} in stock</p>
                     </div>
-                    <span className="font-bold text-brand-600">{item.retail_price} DA</span>
+                    <span className="font-body-lg font-bold text-primary">{item.retail_price} DA</span>
                   </button>
                 ))}
               </div>
             )}
           </div>
-          <button onClick={() => setShowCustomModal(true)} className="px-6 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 font-medium text-slate-700 flex items-center">
-            <Plus className="w-5 h-5 mr-2" /> Custom Item
+          <button onClick={() => setShowCustomModal(true)} className="px-6 bg-surface-container border border-outline-variant rounded font-body-md text-body-md text-on-surface hover:bg-surface-container-high flex items-center transition-colors">
+            <Plus className="w-5 h-5 mr-2" /> {t('pos.custom_item')}
           </button>
         </div>
 
-        <div className="flex-1 bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col items-center justify-center text-slate-400">
-          <Search className="w-16 h-16 mb-4 text-slate-200" />
-          <p className="text-lg">Search for products or scan a barcode to add to cart.</p>
+        <div className="flex-1 bg-surface-container-lowest rounded border border-outline-variant p-6 flex flex-col items-center justify-center text-on-surface-variant opacity-50">
+          <Search className="w-16 h-16 mb-4" />
+          <p className="font-body-md">{t('pos.search_empty')}</p>
         </div>
       </div>
 
       {/* Right Area - Cart */}
-      <div className="w-96 bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col">
-        <div className="p-4 border-b border-slate-200 bg-slate-50 rounded-t-xl">
-          <h2 className="font-bold text-slate-900">Current Cart</h2>
+      <div className="w-[380px] bg-surface-container-lowest flex flex-col h-full z-10">
+        <div className="p-4 border-b border-outline-variant bg-surface-container-low flex justify-between items-center">
+          <h2 className="font-headline-sm text-on-surface font-bold">{t('pos.current_cart')}</h2>
+          <span className="bg-primary text-on-primary font-label-sm px-2 py-0.5 rounded-full">{cart.length}</span>
         </div>
         
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
           {cart.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-slate-400 italic">Cart is empty</div>
+            <div className="h-full flex flex-col items-center justify-center text-on-surface-variant opacity-50">
+              <span className="material-symbols-outlined text-4xl mb-2">shopping_cart</span>
+              <p className="font-body-md">{t('pos.cart_empty')}</p>
+            </div>
           ) : (
             cart.map((item, idx) => (
-              <div key={idx} className="flex justify-between items-start pb-4 border-b border-slate-100">
+              <div key={idx} className="flex justify-between items-start pb-4 border-b border-outline-variant/30">
                 <div className="flex-1 pr-4">
-                  <p className="font-medium text-slate-900 line-clamp-2 leading-tight">{item.description}</p>
-                  <p className="text-brand-600 font-bold mt-1">{item.unit_price} DA</p>
+                  <p className="font-body-md font-semibold text-on-surface line-clamp-2 leading-tight">{item.description}</p>
+                  <p className="font-label-sm font-bold text-primary mt-1">{item.unit_price} DA</p>
                 </div>
-                <div className="flex items-center space-x-2 bg-slate-100 rounded-lg p-1">
-                  <button onClick={() => updateQty(idx, -1)} className="p-1 hover:bg-white rounded"><Minus className="w-4 h-4" /></button>
-                  <span className="w-6 text-center font-medium">{item.quantity}</span>
-                  <button onClick={() => updateQty(idx, 1)} className="p-1 hover:bg-white rounded"><Plus className="w-4 h-4" /></button>
+                <div className="flex items-center space-x-2 bg-surface-container rounded p-1 border border-outline-variant">
+                  <button onClick={() => updateQty(idx, -1)} className="p-1 hover:bg-surface-container-high rounded text-on-surface transition-colors"><Minus className="w-3 h-3" /></button>
+                  <span className="w-6 text-center font-label-sm font-bold text-on-surface">{item.quantity}</span>
+                  <button onClick={() => updateQty(idx, 1)} className="p-1 hover:bg-surface-container-high rounded text-on-surface transition-colors"><Plus className="w-3 h-3" /></button>
                 </div>
               </div>
             ))
           )}
         </div>
 
-        <div className="p-6 bg-slate-50 border-t border-slate-200 rounded-b-xl space-y-4">
-          <div className="flex flex-col space-y-1 pb-2 border-b border-slate-200">
-            <label className="text-sm font-medium text-slate-700">Customer (Optional)</label>
+        <div className="p-4 bg-surface-container-low border-t border-outline-variant space-y-4">
+          <div className="flex flex-col space-y-1 pb-3 border-b border-outline-variant/30">
+            <label className="font-label-sm text-on-surface-variant font-bold">{t('pos.customer_optional')}</label>
             <select
               value={selectedCustomerId || ''}
               onChange={(e) => setSelectedCustomerId(e.target.value ? Number(e.target.value) : null)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-brand-500 outline-none text-slate-700"
+              className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded focus:border-primary focus:ring-1 focus:ring-primary outline-none font-body-sm text-on-surface transition-colors"
             >
-              <option value="">Walk-in Customer</option>
+              <option value="">{t('pos.walk_in')}</option>
               {customers.map(c => (
                 <option key={c.id} value={c.id}>{c.full_name} ({c.phone})</option>
               ))}
             </select>
           </div>
 
-          <div className="flex justify-between items-center text-slate-600">
-            <span>Subtotal</span>
-            <span className="font-medium">{subtotal} DA</span>
+          <div className="flex justify-between items-center text-on-surface-variant font-body-sm">
+            <span>{t('pos.subtotal')}</span>
+            <span className="font-semibold text-on-surface">{subtotal} DA</span>
           </div>
           
-          <div className="flex items-center space-x-2">
-            <span className="text-slate-600 flex-1">Trade-In Discount (DA)</span>
-            <input 
-              type="number" 
-              min="0"
-              value={tradeInDiscount || ''} 
-              onChange={e => setTradeInDiscount(Number(e.target.value))}
-              className="w-24 px-2 py-1 border border-slate-300 rounded text-right"
-              placeholder="0"
-            />
+          <div className="flex items-center justify-between text-on-surface-variant font-body-sm">
+            <span>{t('pos.trade_in')}</span>
+            <div className="flex items-center">
+              <input 
+                type="number" 
+                min="0"
+                value={tradeInDiscount || ''} 
+                onChange={e => setTradeInDiscount(Number(e.target.value))}
+                className="w-20 px-2 py-1 bg-surface-container border border-outline-variant rounded text-right font-body-sm focus:border-primary outline-none text-on-surface"
+                placeholder="0"
+              />
+              <span className="ml-1">DA</span>
+            </div>
           </div>
 
-          <div className="border-t border-slate-200 pt-4 flex justify-between items-end">
-            <span className="text-lg font-medium text-slate-900">Total</span>
-            <span className="text-3xl font-bold text-brand-600">{total} DA</span>
+          <div className="border-t border-outline-variant pt-3 flex justify-between items-end">
+            <span className="font-body-lg font-bold text-on-surface">{t('pos.total')}</span>
+            <span className="font-display text-2xl font-black text-primary">{total} DA</span>
           </div>
 
-          <div className="pt-4 grid grid-cols-2 gap-2">
+          <div className="pt-2 grid grid-cols-2 gap-2">
             <button 
               onClick={() => setPaymentMethod('cash')}
-              className={clsx("py-3 rounded-lg font-medium flex justify-center items-center transition", paymentMethod === 'cash' ? "bg-brand-600 text-white" : "bg-slate-200 text-slate-700 hover:bg-slate-300")}
+              className={clsx("py-2.5 rounded font-label-sm font-bold flex justify-center items-center transition-colors border", paymentMethod === 'cash' ? "bg-primary text-on-primary border-primary" : "bg-surface-container text-on-surface border-outline-variant hover:bg-surface-container-high")}
             >
-              <Banknote className="w-5 h-5 mr-2" /> Cash
+              <Banknote className="w-4 h-4 mr-2" /> {t('pos.cash')}
             </button>
             <button 
               onClick={() => setPaymentMethod('card')}
-              className={clsx("py-3 rounded-lg font-medium flex justify-center items-center transition", paymentMethod === 'card' ? "bg-brand-600 text-white" : "bg-slate-200 text-slate-700 hover:bg-slate-300")}
+              className={clsx("py-2.5 rounded font-label-sm font-bold flex justify-center items-center transition-colors border", paymentMethod === 'card' ? "bg-primary text-on-primary border-primary" : "bg-surface-container text-on-surface border-outline-variant hover:bg-surface-container-high")}
             >
-              <CreditCard className="w-5 h-5 mr-2" /> Card
+              <CreditCard className="w-4 h-4 mr-2" /> {t('pos.card')}
             </button>
           </div>
 
           {paymentMethod === 'cash' && (
-            <div className="pt-2">
+            <div className="pt-1">
               <input 
                 type="number"
-                placeholder="Cash Tendered"
+                placeholder={t('pos.cash_tendered')}
                 value={cashTendered}
                 onChange={e => setCashTendered(Number(e.target.value))}
-                className="w-full text-xl py-3 px-4 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none text-right"
+                className="w-full text-lg font-bold py-2 px-3 bg-surface-container-lowest border border-outline-variant rounded focus:ring-1 focus:ring-primary focus:border-primary outline-none text-right text-on-surface"
               />
-              {change > 0 && <div className="text-emerald-600 font-bold mt-2 text-right text-lg">Change: {change} DA</div>}
+              {change > 0 && <div className="text-emerald-500 font-bold mt-1 text-right font-label-sm">{t('pos.change')}: {change} DA</div>}
             </div>
           )}
 
           <button 
             onClick={handleCheckout}
             disabled={cart.length === 0 || loading}
-            className="w-full mt-4 bg-slate-900 hover:bg-slate-800 text-white py-4 rounded-xl font-bold text-lg transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full mt-2 bg-primary hover:bg-surface-tint text-on-primary py-3.5 rounded font-bold transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            {loading ? 'Processing...' : 'Complete Sale'}
+            {loading ? t('pos.processing') : t('pos.complete_sale')}
+            {!loading && <CheckCircle className="w-5 h-5" />}
           </button>
         </div>
       </div>

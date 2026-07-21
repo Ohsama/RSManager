@@ -153,6 +153,7 @@ async def generate_repair_label_pdf(ticket) -> bytes:
     """Generate a small label PDF (80mm x 40mm) to stick on the repaired device."""
     from reportlab.lib.units import mm
     from reportlab.pdfgen import canvas as rl_canvas
+    from reportlab.graphics.barcode import code128
 
     buf = io.BytesIO()
     w, h = 80 * mm, 40 * mm
@@ -168,20 +169,19 @@ async def generate_repair_label_pdf(ticket) -> bytes:
     c.setFont("Helvetica", 8)
     client_name = ticket.customer.full_name if ticket.customer else "N/A"
     client_phone = ticket.customer.phone if ticket.customer else "N/A"
-    c.drawString(4 * mm, h - 15 * mm, f"Client: {client_name[:20]}")
-    c.drawString(4 * mm, h - 20 * mm, f"Phone: {client_phone}")
-    
-    device_info = f"{ticket.device_brand} {ticket.device_model}"
-    c.drawString(4 * mm, h - 25 * mm, f"Device: {device_info[:24]}")
-    
-    fault_str = f"Fault: {ticket.reported_fault[:45]}"
-    c.drawString(4 * mm, h - 30 * mm, fault_str[:25])
-    if len(fault_str) > 25:
-        c.drawString(4 * mm, h - 34 * mm, fault_str[25:])
+    c.drawString(4 * mm, h - 15 * mm, f"Client: {client_name[:25]}")
+    c.drawString(4 * mm, h - 22 * mm, f"Phone: {client_phone}")
 
     # Footer date
     c.setFont("Helvetica", 7)
     c.drawRightString(w - 4 * mm, 3 * mm, ticket.created_at.strftime('%Y-%m-%d %H:%M'))
+
+    # Barcode
+    try:
+        barcode = code128.Code128(ticket.barcode, barHeight=8 * mm, barWidth=0.3 * mm)
+        barcode.drawOn(c, 4 * mm, 3 * mm)
+    except Exception as e:
+        logger.error(f"Error rendering barcode for repair label: {e}")
 
     c.save()
     buf.seek(0)
@@ -195,6 +195,7 @@ async def generate_repair_deposit_pdf(ticket, shop_name: str = None) -> bytes:
     from reportlab.lib import colors
     from reportlab.pdfgen import canvas as rl_canvas
     from reportlab.platypus import Table, TableStyle
+    from reportlab.graphics.barcode import code128
 
     name = shop_name or settings.SHOP_NAME
     buf = io.BytesIO()
@@ -282,6 +283,14 @@ async def generate_repair_deposit_pdf(ticket, shop_name: str = None) -> bytes:
     c.setStrokeColor(colors.HexColor("#777777"))
     c.line(12 * mm, y - 12 * mm, 45 * mm, y - 12 * mm)
     c.line(w - 45 * mm, y - 12 * mm, w - 12 * mm, y - 12 * mm)
+
+    # Barcode at bottom
+    try:
+        barcode = code128.Code128(ticket.barcode, barHeight=12 * mm, barWidth=0.4 * mm)
+        barcode_width = barcode.width
+        barcode.drawOn(c, (w - barcode_width) / 2, 5 * mm)
+    except Exception as e:
+        logger.error(f"Error rendering barcode for receipt: {e}")
 
     c.save()
     buf.seek(0)

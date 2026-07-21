@@ -12,6 +12,7 @@ from app.schemas.repairs import (
     RepairTicketUpdate,
     RepairTicketResponse,
     RepairStatusUpdate,
+    RepairCostUpdate,
     PartAllocationRequest,
 )
 from app.services import repair_service
@@ -58,6 +59,42 @@ async def get_kanban(db: AsyncSession = Depends(get_db), _=Depends(get_current_u
     return serialized
 
 
+@router.get("/history")
+async def get_archived_tickets(db: AsyncSession = Depends(get_db), _=Depends(get_current_user)):
+    """Get all archived tickets (collected + unrepairable)."""
+    tickets = await repair_service.get_archived_tickets(db)
+    result = []
+    for t in tickets:
+        schema = RepairTicketResponse.model_validate(t)
+        if t.customer:
+            schema.customer_name = t.customer.full_name
+            schema.customer_phone = t.customer.phone
+        if t.technician:
+            schema.technician_name = t.technician.full_name
+        result.append(schema)
+    return result
+
+
+@router.get("/search")
+async def search_tickets(
+    q: str = Query(..., min_length=1),
+    db: AsyncSession = Depends(get_db),
+    _=Depends(get_current_user),
+):
+    """Search tickets by ticket number, barcode, device brand/model or IMEI."""
+    tickets = await repair_service.search_tickets(db, q)
+    result = []
+    for t in tickets:
+        schema = RepairTicketResponse.model_validate(t)
+        if t.customer:
+            schema.customer_name = t.customer.full_name
+            schema.customer_phone = t.customer.phone
+        if t.technician:
+            schema.technician_name = t.technician.full_name
+        result.append(schema)
+    return result
+
+
 @router.post("", response_model=RepairTicketResponse, status_code=status.HTTP_201_CREATED)
 async def create_ticket(
     data: RepairTicketCreate,
@@ -81,6 +118,25 @@ async def get_ticket(
     ticket_id: int, db: AsyncSession = Depends(get_db), _=Depends(get_current_user)
 ):
     ticket = await repair_service.get_ticket(db, ticket_id)
+    schema = RepairTicketResponse.model_validate(ticket)
+    if ticket.customer:
+        schema.customer_name = ticket.customer.full_name
+        schema.customer_phone = ticket.customer.phone
+    if ticket.technician:
+        schema.technician_name = ticket.technician.full_name
+    
+    for p_used in schema.parts_used:
+        for db_p in ticket.parts_used:
+            if db_p.id == p_used.id and db_p.inventory_item:
+                p_used.item_name = db_p.inventory_item.item_name
+    return schema
+
+
+@router.get("/barcode/{barcode}", response_model=RepairTicketResponse)
+async def get_ticket_by_barcode(
+    barcode: str, db: AsyncSession = Depends(get_db), _=Depends(get_current_user)
+):
+    ticket = await repair_service.get_ticket_by_number(db, barcode)
     schema = RepairTicketResponse.model_validate(ticket)
     if ticket.customer:
         schema.customer_name = ticket.customer.full_name
@@ -122,6 +178,28 @@ async def update_status(
 ):
     await repair_service.update_ticket_status(db, ticket_id, data.new_status)
     ticket = await repair_service.get_ticket(db, ticket_id)
+    schema = RepairTicketResponse.model_validate(ticket)
+    if ticket.customer:
+        schema.customer_name = ticket.customer.full_name
+        schema.customer_phone = ticket.customer.phone
+    if ticket.technician:
+        schema.technician_name = ticket.technician.full_name
+    return schema
+
+
+@router.put("/{ticket_id}/cost", response_model=RepairTicketResponse)
+async def update_repair_cost(
+    ticket_id: int,
+    data: RepairCostUpdate,
+    db: AsyncSession = Depends(get_db),
+    _=Depends(get_current_user),
+):
+    ticket = await repair_service.get_ticket(db, ticket_id)
+    ticket.estimated_cost = data.total_cost
+    ticket.actual_service_fee = data.total_cost
+    await db.commit()
+    await db.refresh(ticket)
+    
     schema = RepairTicketResponse.model_validate(ticket)
     if ticket.customer:
         schema.customer_name = ticket.customer.full_name
