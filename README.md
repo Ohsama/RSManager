@@ -43,7 +43,12 @@ RSManager is a comprehensive, modern Repair Shop Management system built specifi
 
 ---
 
-*Copyright (c) 2026 Ohsama. All Rights Reserved.*
+## 📄 License
 
-## License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+**All Rights Reserved © 2024–2026 Oussama Boukhalfa**
+
+This project is published for **portfolio and showcase purposes only**.
+You may view the source code, but you may NOT copy, modify, distribute,
+or use it commercially without explicit written permission from the author.
+
+See [LICENSE](./LICENSE) for full terms.
